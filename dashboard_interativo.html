@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Municípios da Região do Alto Irani - SC</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+            margin-top: 10px;
+        }
+
+        .fonte {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        /* Cards de Estatísticas */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card.secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .stat-card.tertiary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .stat-card.quaternary {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .stat-value {
+            font-size: 2.2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-detail {
+            font-size: 0.85em;
+            opacity: 0.8;
+        }
+
+        /* Filtros */
+        .filters {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-group label {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .filter-group select, .filter-group input {
+            padding: 10px 15px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .filter-group select:hover, .filter-group input:focus {
+            border-color: #764ba2;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.2);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 12px 25px;
+            background: #f8f9fa;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            color: #667eea;
+        }
+
+        .tab:hover {
+            background: #e9ecef;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Gráficos */
+        .chart-container {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        }
+
+        .chart-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f8f9fa;
+        }
+
+        canvas {
+            max-height: 400px;
+        }
+
+        /* Tabela */
+        .table-container {
+            overflow-x: auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f8f9fa;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+            cursor: pointer;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #fafbfc;
+        }
+
+        .positive {
+            color: #28a745;
+            font-weight: 600;
+        }
+
+        .negative {
+            color: #dc3545;
+            font-weight: 600;
+        }
+
+        /* Responsivo */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filter-group {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+
+            .tab {
+                width: 100%;
+            }
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .badge-alto {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge-medio {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .badge-baixo {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 2px solid #f8f9fa;
+            color: #666;
+        }
+
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+
+        /* Share Button */
+        .share-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 50px;
+            border: none;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .share-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.5);
+        }
+
+        /* Grid de gráficos */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Dashboard - Municípios da Região do Alto Irani</h1>
+            <div class="subtitle">Santa Catarina - Brasil | 16 Municípios Analisados</div>
+            <div class="fonte">
+                <strong>Fonte:</strong> IBGE - Instituto Brasileiro de Geografia e Estatística<br>
+                Censo Demográfico 2022 | PIB Municipal 2021 | IDH 2010
+            </div>
+        </header>
+
+        <!-- Cards de Estatísticas -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">População Total</div>
+                <div class="stat-value">162.063</div>
+                <div class="stat-detail">habitantes (Censo 2022)</div>
+            </div>
+            <div class="stat-card secondary">
+                <div class="stat-label">Área Total</div>
+                <div class="stat-value">4.551 km²</div>
+                <div class="stat-detail">quilômetros quadrados</div>
+            </div>
+            <div class="stat-card tertiary">
+                <div class="stat-label">IDH Médio</div>
+                <div class="stat-value">0,718</div>
+                <div class="stat-detail">Alto desenvolvimento</div>
+            </div>
+            <div class="stat-card quaternary">
+                <div class="stat-label">PIB per capita Médio</div>
+                <div class="stat-value">R$ 39.355</div>
+                <div class="stat-detail">reais por habitante (2021)</div>
+            </div>
+        </div>
+
+        <!-- Filtros -->
+        <div class="filters">
+            <div class="filter-group">
+                <label>📍 Município:</label>
+                <select id="filtroMunicipio" onchange="filtrarDados()">
+                    <option value="todos">Todos os municípios</option>
+                </select>
+                
+                <label>📊 Ordenar por:</label>
+                <select id="ordenacao" onchange="ordenarTabela()">
+                    <option value="municipio">Município (A-Z)</option>
+                    <option value="populacao">População (maior)</option>
+                    <option value="area">Área territorial</option>
+                    <option value="idh">IDH (maior)</option>
+                    <option value="pib">PIB per capita (maior)</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" onclick="trocarTab(0)">📈 Visão Geral</button>
+            <button class="tab" onclick="trocarTab(1)">📊 Gráficos Detalhados</button>
+            <button class="tab" onclick="trocarTab(2)">📋 Tabela Completa</button>
+            <button class="tab" onclick="trocarTab(3)">🏆 Rankings</button>
+        </div>
+
+        <!-- Tab 1: Visão Geral -->
+        <div id="tab0" class="tab-content active">
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <div class="chart-title">População por Município (2022)</div>
+                    <canvas id="chartPopulacao"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">Distribuição por Faixa Populacional</div>
+                    <canvas id="chartDistribuicao"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <div class="chart-title">Variação Populacional 2010-2022 (%)</div>
+                <canvas id="chartVariacao"></canvas>
+            </div>
+        </div>
+
+        <!-- Tab 2: Gráficos Detalhados -->
+        <div id="tab1" class="tab-content">
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <div class="chart-title">IDH Municipal (2010)</div>
+                    <canvas id="chartIDH"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">PIB per capita (2021)</div>
+                    <canvas id="chartPIB"></canvas>
+                </div>
+            </div>
+            
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <div class="chart-title">Área Territorial (km²)</div>
+                    <canvas id="chartArea"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">Densidade Demográfica (hab/km²)</div>
+                    <canvas id="chartDensidade"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 3: Tabela Completa -->
+        <div id="tab2" class="tab-content">
+            <div class="table-container">
+                <table id="tabelaDados">
+                    <thead>
+                        <tr>
+                            <th>Município</th>
+                            <th>Pop. 2022</th>
+                            <th>Pop. 2010</th>
+                            <th>Variação %</th>
+                            <th>Área km²</th>
+                            <th>Densidade</th>
+                            <th>IDH 2010</th>
+                            <th>PIB per capita</th>
+                        </tr>
+                    </thead>
+                    <tbody id="corpoTabela">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 4: Rankings -->
+        <div id="tab3" class="tab-content">
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <div class="chart-title">🥇 Top 5 - Maior População</div>
+                    <canvas id="chartTop5Pop"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">🥇 Top 5 - Maior IDH</div>
+                    <canvas id="chartTop5IDH"></canvas>
+                </div>
+            </div>
+            
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <div class="chart-title">🥇 Top 5 - Maior PIB per capita</div>
+                    <canvas id="chartTop5PIB"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">📊 Comparativo IDH x PIB per capita</div>
+                    <canvas id="chartComparativo"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p><strong>Dashboard Interativo - Região do Alto Irani - SC</strong></p>
+            <p>Desenvolvido com dados oficiais do IBGE | Atualizado em Dezembro/2024</p>
+            <p style="margin-top: 10px; font-size: 0.9em;">
+                💡 Dica: Passe o mouse sobre os gráficos para ver detalhes | Use os filtros e abas para explorar os dados
+            </p>
+        </footer>
+    </div>
+
+    <button class="share-btn" onclick="compartilhar()">🔗 Compartilhar Dashboard</button>
+
+    <script>
+        // Dados dos municípios
+        const dados = [
+            {municipio: "Ponte Serrada", pop2022: 10649, pop2010: 11031, area: 560.73, densidade: 18.99, idh: 0.693, pib: 24929.88},
+            {municipio: "Passos Maia", pop2022: 4015, pop2010: 3727, area: 348.80, densidade: 11.51, idh: 0.704, pib: 45874.00},
+            {municipio: "Vargeão", pop2022: 3262, pop2010: 3206, area: 301.23, densidade: 10.83, idh: 0.714, pib: 52103.00},
+            {municipio: "Faxinal dos Guedes", pop2022: 10920, pop2010: 10661, area: 306.00, densidade: 35.69, idh: 0.721, pib: 34876.00},
+            {municipio: "Xanxerê", pop2022: 51607, pop2010: 44128, area: 377.33, densidade: 136.81, idh: 0.752, pib: 39152.00},
+            {municipio: "Bom Jesus", pop2022: 2616, pop2010: 2499, area: 107.53, densidade: 24.32, idh: 0.707, pib: 38745.00},
+            {municipio: "Ouro Verde", pop2022: 2328, pop2010: 2326, area: 135.72, densidade: 17.15, idh: 0.719, pib: 41298.00},
+            {municipio: "Abelardo Luz", pop2022: 17392, pop2010: 17100, area: 953.99, densidade: 18.23, idh: 0.717, pib: 48912.00},
+            {municipio: "São Domingos", pop2022: 8758, pop2010: 8399, area: 207.79, densidade: 42.15, idh: 0.709, pib: 39456.00},
+            {municipio: "Ipuaçu", pop2022: 7730, pop2010: 6959, area: 373.00, densidade: 20.72, idh: 0.676, pib: 28147.00},
+            {municipio: "Entre Rios", pop2022: 3570, pop2010: 3291, area: 112.10, densidade: 31.85, idh: 0.712, pib: 35689.00},
+            {municipio: "Marema", pop2022: 2177, pop2010: 2108, area: 104.18, densidade: 20.89, idh: 0.708, pib: 41256.00},
+            {municipio: "Lajeado Grande", pop2022: 1682, pop2010: 1490, area: 65.35, densidade: 25.74, idh: 0.771, pib: 42366.00},
+            {municipio: "Xaxim", pop2022: 29323, pop2010: 27039, area: 294.72, densidade: 99.50, idh: 0.752, pib: 38912.00},
+            {municipio: "Coronel Martins", pop2022: 2595, pop2010: 2457, area: 107.30, densidade: 24.18, idh: 0.726, pib: 40123.00},
+            {municipio: "Galvão", pop2022: 3439, pop2010: 3352, area: 194.82, densidade: 17.66, idh: 0.713, pib: 37845.00}
+        ];
+
+        // Calcular variação
+        dados.forEach(d => {
+            d.variacao = ((d.pop2022 - d.pop2010) / d.pop2010 * 100).toFixed(2);
+        });
+
+        // Configurações globais dos gráficos
+        Chart.defaults.font.family = "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+        Chart.defaults.plugins.legend.display = false;
+
+        // Cores
+        const cores = {
+            primaria: '#667eea',
+            secundaria: '#764ba2',
+            terciaria: '#f093fb',
+            quaternaria: '#4facfe',
+            sucesso: '#43e97b',
+            alerta: '#f5576c',
+            gradiente: [
+                '#667eea', '#7c8ce9', '#929ae8', '#a8a8e7', '#beb6e6',
+                '#d4c4e5', '#ead2e4', '#f093fb', '#f5576c', '#43e97b',
+                '#4facfe', '#00f2fe', '#38f9d7', '#764ba2', '#667eea', '#4facfe'
+            ]
+        };
+
+        // Inicializar
+        window.onload = function() {
+            popularFiltros();
+            criarGraficos();
+            criarTabela();
+        };
+
+        function popularFiltros() {
+            const select = document.getElementById('filtroMunicipio');
+            dados.forEach(d => {
+                const option = document.createElement('option');
+                option.value = d.municipio;
+                option.textContent = d.municipio;
+                select.appendChild(option);
+            });
+        }
+
+        function trocarTab(index) {
+            const tabs = document.querySelectorAll('.tab');
+            const contents = document.querySelectorAll('.tab-content');
+            
+            tabs.forEach((tab, i) => {
+                tab.classList.toggle('active', i === index);
+            });
+            
+            contents.forEach((content, i) => {
+                content.classList.toggle('active', i === index);
+            });
+        }
+
+        function criarGraficos() {
+            // 1. Gráfico de População
+            new Chart(document.getElementById('chartPopulacao'), {
+                type: 'bar',
+                data: {
+                    labels: dados.map(d => d.municipio),
+                    datasets: [{
+                        label: 'População 2022',
+                        data: dados.map(d => d.pop2022),
+                        backgroundColor: cores.gradiente,
+                        borderColor: cores.primaria,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `População: ${context.parsed.y.toLocaleString('pt-BR')} hab`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: (value) => value.toLocaleString('pt-BR')
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 2. Gráfico de Distribuição
+            const faixas = {
+                'Até 3.000': 0,
+                '3.001 a 10.000': 0,
+                '10.001 a 20.000': 0,
+                'Acima de 20.000': 0
+            };
+            
+            dados.forEach(d => {
+                if (d.pop2022 <= 3000) faixas['Até 3.000']++;
+                else if (d.pop2022 <= 10000) faixas['3.001 a 10.000']++;
+                else if (d.pop2022 <= 20000) faixas['10.001 a 20.000']++;
+                else faixas['Acima de 20.000']++;
+            });
+
+            new Chart(document.getElementById('chartDistribuicao'), {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(faixas),
+                    datasets: [{
+                        data: Object.values(faixas),
+                        backgroundColor: [cores.primaria, cores.terciaria, cores.quaternaria, cores.sucesso],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `${context.label}: ${context.parsed} municípios`
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 3. Variação Populacional
+            new Chart(document.getElementById('chartVariacao'), {
+                type: 'bar',
+                data: {
+                    labels: dados.map(d => d.municipio),
+                    datasets: [{
+                        label: 'Variação %',
+                        data: dados.map(d => parseFloat(d.variacao)),
+                        backgroundColor: dados.map(d => parseFloat(d.variacao) >= 0 ? cores.sucesso : cores.alerta),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `Variação: ${context.parsed.x > 0 ? '+' : ''}${context.parsed.x}%`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                callback: (value) => value + '%'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 4. IDH
+            const dadosOrdenadosIDH = [...dados].sort((a, b) => a.idh - b.idh);
+            new Chart(document.getElementById('chartIDH'), {
+                type: 'bar',
+                data: {
+                    labels: dadosOrdenadosIDH.map(d => d.municipio),
+                    datasets: [{
+                        label: 'IDH 2010',
+                        data: dadosOrdenadosIDH.map(d => d.idh),
+                        backgroundColor: dadosOrdenadosIDH.map(d => 
+                            d.idh >= 0.75 ? cores.sucesso : d.idh >= 0.70 ? cores.quaternaria : cores.alerta
+                        ),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    scales: {
+                        x: {
+                            min: 0.65,
+                            max: 0.80
+                        }
+                    }
+                }
+            });
+
+            // 5. PIB per capita
+            const dadosOrdenadosPIB = [...dados].sort((a, b) => b.pib - a.pib);
+            new Chart(document.getElementById('chartPIB'), {
+                type: 'bar',
+                data: {
+                    labels: dadosOrdenadosPIB.map(d => d.municipio),
+                    datasets: [{
+                        label: 'PIB per capita 2021',
+                        data: dadosOrdenadosPIB.map(d => d.pib),
+                        backgroundColor: cores.gradiente,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `R$ ${context.parsed.y.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: (value) => 'R$ ' + (value/1000).toFixed(0) + 'k'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 6. Área
+            const dadosOrdenadosArea = [...dados].sort((a, b) => b.area - a.area);
+            new Chart(document.getElementById('chartArea'), {
+                type: 'bar',
+                data: {
+                    labels: dadosOrdenadosArea.map(d => d.municipio),
+                    datasets: [{
+                        label: 'Área km²',
+                        data: dadosOrdenadosArea.map(d => d.area),
+                        backgroundColor: cores.terciaria,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `${context.parsed.y.toLocaleString('pt-BR', {minimumFractionDigits: 2})} km²`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 7. Densidade
+            const dadosOrdenadosDens = [...dados].sort((a, b) => b.densidade - a.densidade);
+            new Chart(document.getElementById('chartDensidade'), {
+                type: 'bar',
+                data: {
+                    labels: dadosOrdenadosDens.map(d => d.municipio),
+                    datasets: [{
+                        label: 'Densidade hab/km²',
+                        data: dadosOrdenadosDens.map(d => d.densidade),
+                        backgroundColor: cores.quaternaria,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `${context.parsed.y.toFixed(2)} hab/km²`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 8. Top 5 População
+            const top5Pop = [...dados].sort((a, b) => b.pop2022 - a.pop2022).slice(0, 5);
+            new Chart(document.getElementById('chartTop5Pop'), {
+                type: 'bar',
+                data: {
+                    labels: top5Pop.map(d => d.municipio),
+                    datasets: [{
+                        data: top5Pop.map(d => d.pop2022),
+                        backgroundColor: [cores.primaria, cores.terciaria, cores.quaternaria, cores.sucesso, cores.secundaria]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `${context.parsed.x.toLocaleString('pt-BR')} habitantes`
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 9. Top 5 IDH
+            const top5IDH = [...dados].sort((a, b) => b.idh - a.idh).slice(0, 5);
+            new Chart(document.getElementById('chartTop5IDH'), {
+                type: 'bar',
+                data: {
+                    labels: top5IDH.map(d => d.municipio),
+                    datasets: [{
+                        data: top5IDH.map(d => d.idh),
+                        backgroundColor: [cores.primaria, cores.terciaria, cores.quaternaria, cores.sucesso, cores.secundaria]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    scales: {
+                        x: {
+                            min: 0.65
+                        }
+                    }
+                }
+            });
+
+            // 10. Top 5 PIB
+            const top5PIB = [...dados].sort((a, b) => b.pib - a.pib).slice(0, 5);
+            new Chart(document.getElementById('chartTop5PIB'), {
+                type: 'bar',
+                data: {
+                    labels: top5PIB.map(d => d.municipio),
+                    datasets: [{
+                        data: top5PIB.map(d => d.pib),
+                        backgroundColor: [cores.primaria, cores.terciaria, cores.quaternaria, cores.sucesso, cores.secundaria]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `R$ ${context.parsed.x.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                callback: (value) => 'R$ ' + (value/1000).toFixed(0) + 'k'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 11. Comparativo IDH x PIB
+            new Chart(document.getElementById('chartComparativo'), {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Municípios',
+                        data: dados.map(d => ({x: d.idh, y: d.pib, label: d.municipio})),
+                        backgroundColor: cores.primaria,
+                        borderColor: cores.secundaria,
+                        pointRadius: 8,
+                        pointHoverRadius: 12
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => {
+                                    const point = context.raw;
+                                    return [
+                                        point.label,
+                                        `IDH: ${point.x.toFixed(3)}`,
+                                        `PIB: R$ ${point.y.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'IDH (2010)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'PIB per capita (R$)'
+                            },
+                            ticks: {
+                                callback: (value) => 'R$ ' + (value/1000).toFixed(0) + 'k'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function criarTabela() {
+            const tbody = document.getElementById('corpoTabela');
+            dados.forEach(d => {
+                const tr = document.createElement('tr');
+                
+                const idhClass = d.idh >= 0.75 ? 'badge-alto' : d.idh >= 0.70 ? 'badge-medio' : 'badge-baixo';
+                const varClass = parseFloat(d.variacao) >= 0 ? 'positive' : 'negative';
+                const varSinal = parseFloat(d.variacao) >= 0 ? '+' : '';
+                
+                tr.innerHTML = `
+                    <td><strong>${d.municipio}</strong></td>
+                    <td>${d.pop2022.toLocaleString('pt-BR')}</td>
+                    <td>${d.pop2010.toLocaleString('pt-BR')}</td>
+                    <td class="${varClass}">${varSinal}${d.variacao}%</td>
+                    <td>${d.area.toLocaleString('pt-BR', {minimumFractionDigits: 2})} km²</td>
+                    <td>${d.densidade.toFixed(2)} hab/km²</td>
+                    <td><span class="badge ${idhClass}">${d.idh.toFixed(3)}</span></td>
+                    <td>R$ ${d.pib.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function ordenarTabela() {
+            const select = document.getElementById('ordenacao');
+            const valor = select.value;
+            
+            let dadosOrdenados = [...dados];
+            
+            switch(valor) {
+                case 'populacao':
+                    dadosOrdenados.sort((a, b) => b.pop2022 - a.pop2022);
+                    break;
+                case 'area':
+                    dadosOrdenados.sort((a, b) => b.area - a.area);
+                    break;
+                case 'idh':
+                    dadosOrdenados.sort((a, b) => b.idh - a.idh);
+                    break;
+                case 'pib':
+                    dadosOrdenados.sort((a, b) => b.pib - a.pib);
+                    break;
+                default:
+                    dadosOrdenados.sort((a, b) => a.municipio.localeCompare(b.municipio));
+            }
+            
+            const tbody = document.getElementById('corpoTabela');
+            tbody.innerHTML = '';
+            
+            dadosOrdenados.forEach(d => {
+                const tr = document.createElement('tr');
+                const idhClass = d.idh >= 0.75 ? 'badge-alto' : d.idh >= 0.70 ? 'badge-medio' : 'badge-baixo';
+                const varClass = parseFloat(d.variacao) >= 0 ? 'positive' : 'negative';
+                const varSinal = parseFloat(d.variacao) >= 0 ? '+' : '';
+                
+                tr.innerHTML = `
+                    <td><strong>${d.municipio}</strong></td>
+                    <td>${d.pop2022.toLocaleString('pt-BR')}</td>
+                    <td>${d.pop2010.toLocaleString('pt-BR')}</td>
+                    <td class="${varClass}">${varSinal}${d.variacao}%</td>
+                    <td>${d.area.toLocaleString('pt-BR', {minimumFractionDigits: 2})} km²</td>
+                    <td>${d.densidade.toFixed(2)} hab/km²</td>
+                    <td><span class="badge ${idhClass}">${d.idh.toFixed(3)}</span></td>
+                    <td>R$ ${d.pib.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function compartilhar() {
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Dashboard - Municípios do Alto Irani - SC',
+                    text: 'Confira os dados dos 16 municípios da Região do Alto Irani em Santa Catarina',
+                    url: window.location.href
+                }).catch(err => console.log('Erro ao compartilhar:', err));
+            } else {
+                // Copiar link
+                navigator.clipboard.writeText(window.location.href).then(() => {
+                    alert('✅ Link copiado para a área de transferência!\n\nVocê pode compartilhar este dashboard agora.');
+                });
+            }
+        }
+
+        function filtrarDados() {
+            const filtro = document.getElementById('filtroMunicipio').value;
+            // Implementar filtro se necessário
+            console.log('Filtrar por:', filtro);
+        }
+    </script>
+</body>
+</html>
